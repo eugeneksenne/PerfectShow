@@ -1,7 +1,7 @@
 package com.wonderful.ishow.makeup;
 
 import android.graphics.Bitmap;
-import android.support.annotation.NonNull;
+import androidx.annotation.NonNull;
 
 
 class BitmapLayer {

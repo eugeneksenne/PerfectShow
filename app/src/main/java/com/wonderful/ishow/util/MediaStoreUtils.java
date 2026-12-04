@@ -10,8 +10,8 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
-import android.support.annotation.NonNull;
-import android.support.annotation.RequiresApi;
+import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 
 import java.io.File;
 
@@ -111,7 +111,7 @@ public class MediaStoreUtils {
 			if("com.google.android.apps.photos.contentprovider".equals(uri.getAuthority()))
 				return uri.getLastPathSegment();
 			else
-				getDataColumn(context, uri, null/* selection*/, null/* selectionArgs */);
+				return getDataColumn(context, uri, null/* selection*/, null/* selectionArgs */);
 		} else if("file".equals(scheme)) {  // file
 			return uri.getPath();
 		}

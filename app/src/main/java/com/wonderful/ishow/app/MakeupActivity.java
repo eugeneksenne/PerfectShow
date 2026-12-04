@@ -11,9 +11,9 @@ import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.support.annotation.FloatRange;
-import android.support.annotation.IntDef;
-import android.support.annotation.NonNull;
+import androidx.annotation.FloatRange;
+import androidx.annotation.IntDef;
+import androidx.annotation.NonNull;
 import android.util.Log;
 import android.util.TimingLogger;
 import android.view.Menu;
@@ -226,16 +226,15 @@ public class MakeupActivity extends BaseActivity implements View.OnClickListener
 
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
-		switch(item.getItemId()) {
-		case R.id.back:
+		int id = item.getItemId();
+		if(id == R.id.back) {
 			onBackPressed();
 			return true;
-		case R.id.save:
+		} else if(id == R.id.save) {
 			SettingsActivity.saveImage(this, makeup.getIntermediateImage(), null);
 			return true;
-		default:
-			return super.onOptionsItemSelected(item);
 		}
+		return super.onOptionsItemSelected(item);
 	}
 	
 	/* package */static void start(Context context, String path) {
@@ -289,6 +288,11 @@ public class MakeupActivity extends BaseActivity implements View.OnClickListener
 
 		Log.d(TAG, "image name: " + name);
 		Bitmap image = BitmapUtils.decodeFile(name, BitmapUtils.OPTION_RGBA8888);
+		if(image == null) {
+			Toast.makeText(this, R.string.corrupted_image, Toast.LENGTH_LONG).show();
+			finish();
+			return;
+		}
 		PointF[] points = Feature.detectFace(this, image, name);
 		
 		if(points.length <= 0) {
@@ -503,48 +507,42 @@ public class MakeupActivity extends BaseActivity implements View.OnClickListener
 	@Override
 	public void onClick(View view) {
 		@Region int lastRegion = region;
-		switch(view.getId()) {
-		case R.id.reset:
+		int id = view.getId();
+		if(id == R.id.reset) {
 			iv_image.setImageBitmap(makeup.getOutputImage());
 			sb_weight.setProgress(0);
 			return;
-		case R.id.blush:
+		} else if(id == R.id.blush) {
 			region = REGION_BLUSH;
 			region_id = R.id.blush;
 			idStart = R.drawable.blusher01;
 			idStop = R.drawable.blusher01 + Makeup.BLUSH_SHAPE_COUNT - 1;
-			break;
-		case R.id.eye_lash:
+		} else if(id == R.id.eye_lash) {
 			region = REGION_EYE_LASH;
 			region_id = R.id.eye_lash;
 			idStart = R.drawable.thumb_eye_lash_00;
 			idStop = R.drawable.thumb_eye_lash_09;
-			break;
-		case R.id.eye_shadow:
+		} else if(id == R.id.eye_shadow) {
 			region = REGION_EYE_SHADOW;
 			region_id = R.id.eye_shadow;
 			idStart = R.drawable.thumb_eye_shadow_00;
 			idStop = R.drawable.thumb_eye_shadow_09;
-			break;
-		case R.id.eye_brow:
+		} else if(id == R.id.eye_brow) {
 			region = REGION_EYE_BROW;
 			region_id = R.id.eye_brow;
 			idStart = R.drawable.thumb_eye_brow_00;
 			idStop = R.drawable.thumb_eye_brow_27;
-			break;
-		case R.id.iris:
+		} else if(id == R.id.iris) {
 			region = REGION_IRIS;
 			region_id = R.id.iris;
 			idStart = R.drawable.thumb_iris_00;
 			idStop = R.drawable.thumb_iris_08;
-			break;
-		case R.id.lip:
+		} else if(id == R.id.lip) {
 			region = REGION_LIP;
 			region_id = R.id.lip;
 			idStart = 0;
 			idStop = ROI_COLORS[REGION_LIP].length - 1;
-			break;
-		default:
+		} else {
 			region_id = 0;
 			return;
 		}

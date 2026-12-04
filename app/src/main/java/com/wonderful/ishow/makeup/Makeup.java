@@ -8,9 +8,9 @@ import android.graphics.PointF;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
-import android.support.annotation.ColorInt;
-import android.support.annotation.IntDef;
-import android.support.annotation.NonNull;
+import androidx.annotation.ColorInt;
+import androidx.annotation.IntDef;
+import androidx.annotation.NonNull;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -52,38 +52,34 @@ public class Makeup extends BitmapLayer {
 	
 	public void applyBrow(final Bitmap eyeBrow, @ColorInt int color, float amount) {
 		final PointF[] points = feature.getFeaturePoints();
-/*
-		int tile_width = Math.round(points[25].x - points[20].x);
-		int tile_height = 8;
-		int tile_x = Math.round(points[20].x);
-		int tile_y = Math.round(points[20].y - tile_height);
-		Bitmap pattern = Bitmap.createBitmap(outputImage, tile_x, tile_y, tile_width, tile_height);
-		BitmapShader shader = new BitmapShader(pattern, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR);
-
-		Path path_eye_brow_r = Feature.getBrowPath(points, 22, 21, 20 ,25, 24 ,23);
-		Path path_eye_brow_l = Feature.getBrowPath(points, 29, 28, 27, 26, 31, 30);
-		
-		// TODO not so good, need to come up with a method skin color
-		int x = Math.round((points[20].x + points[27].x)/2);
-		int y = Math.round((points[20].y + points[27].y)/2);
-		int reference_color = outputImage.getPixel(x, y);
-		float width = (points[23].y - points[21].y)/2;
+		if(Feature.isNativeAvailable()) {
+			nativeApplyBrow(intermediateImage, outputImage, points, eyeBrow, color, amount);
+			return;
+		}
 		Canvas canvas = new Canvas(intermediateImage);
+		canvas.drawBitmap(outputImage, 0, 0, null);
+		if(eyeBrow == null || amount <= 0f || points.length < 32) return;
 		Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-		paint.setColor(reference_color);
-		paint.setStyle(Paint.Style.FILL_AND_STROKE);
-		paint.setStrokeWidth(width);
-		paint.setShader(shader);
-		paint.setMaskFilter(new BlurMaskFilter(tile_height*2, BlurMaskFilter.Blur.NORMAL));
-		canvas.drawPath(path_eye_brow_r, paint);
-		canvas.drawPath(path_eye_brow_l, paint);
-*/
-		nativeApplyBrow(intermediateImage, outputImage, points, eyeBrow, color, amount);
+		paint.setColorFilter(new android.graphics.PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+		paint.setAlpha(Math.round(amount * 255f));
+		drawRegionOverlay(canvas, eyeBrow, points[22], points[20], paint, false);
+		drawRegionOverlay(canvas, eyeBrow, points[26], points[28], paint, true);
 	}
 	
 	public void applyEyeLash(Bitmap mask, int color, float amount) {
 		PointF[] points = feature.getFeaturePoints();
-		nativeApplyEyeLash(intermediateImage, outputImage, points, mask, color, amount);
+		if(Feature.isNativeAvailable()) {
+			nativeApplyEyeLash(intermediateImage, outputImage, points, mask, color, amount);
+			return;
+		}
+		Canvas canvas = new Canvas(intermediateImage);
+		canvas.drawBitmap(outputImage, 0, 0, null);
+		if(mask == null || amount <= 0f || points.length < 52) return;
+		Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paint.setColorFilter(new android.graphics.PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+		paint.setAlpha(Math.round(amount * 255f));
+		drawRegionOverlay(canvas, mask, points[38], points[34], paint, false);
+		drawRegionOverlay(canvas, mask, points[44], points[48], paint, true);
 	}
 	
 	// tried to use #LayerDrawable
@@ -104,28 +100,77 @@ public class Makeup extends BitmapLayer {
 	public void applyEyeShadow(@NonNull final Bitmap[] masks, @NonNull final int[] colors, float amount) {
 		PointF[] points = feature.getFeaturePoints();
 		
-		if(true) {  // merge layers in Java side
-			final int count = masks.length;
-			Bitmap[] layers = new Bitmap[count];
-			
-			for(int i = 0; i < count; ++i)
-				layers[i] = Effect.tone(masks[i], colors[i]);
-	
-			Bitmap eye_shadow = mergeLayers(layers);
+		final int count = masks.length;
+		Bitmap[] layers = new Bitmap[count];
+		
+		for(int i = 0; i < count; ++i)
+			layers[i] = Effect.tone(masks[i], colors[i]);
+
+		Bitmap eye_shadow = mergeLayers(layers);
+		if(Feature.isNativeAvailable()) {
 			nativeApplyEye(intermediateImage, outputImage, points, eye_shadow, amount);
-		} else {
-			nativeApplyEyeShadow(intermediateImage, outputImage, points, masks, colors, amount);
+			return;
 		}
+		Canvas canvas = new Canvas(intermediateImage);
+		canvas.drawBitmap(outputImage, 0, 0, null);
+		if(eye_shadow == null || amount <= 0f || points.length < 52) return;
+		Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paint.setAlpha(Math.round(amount * 200f));
+		drawRegionOverlay(canvas, eye_shadow, points[38], points[34], paint, false);
+		drawRegionOverlay(canvas, eye_shadow, points[44], points[48], paint, true);
 	}
 	
 	public void applyIris(Bitmap iris, float amount) {
 		PointF[] points = feature.getFeaturePoints();
-		nativeApplyIris(intermediateImage, outputImage, points, iris, amount);
+		if(Feature.isNativeAvailable()) {
+			nativeApplyIris(intermediateImage, outputImage, points, iris, amount);
+			return;
+		}
+		Canvas canvas = new Canvas(intermediateImage);
+		canvas.drawBitmap(outputImage, 0, 0, null);
+		if(iris == null || amount <= 0f || points.length < 52) return;
+		Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paint.setAlpha(Math.round(amount * 200f));
+		float rR = Math.max(4f, Math.abs(points[38].x - points[34].x) * 0.25f);
+		float rL = Math.max(4f, Math.abs(points[48].x - points[44].x) * 0.25f);
+		canvas.drawBitmap(iris, null, new android.graphics.RectF(points[42].x - rR, points[42].y - rR, points[42].x + rR, points[42].y + rR), paint);
+		canvas.drawBitmap(iris, null, new android.graphics.RectF(points[43].x - rL, points[43].y - rL, points[43].x + rL, points[43].y + rL), paint);
 	}
 	
 	public void applyBlush(@BlushShape int shape, int color, float amount) {
 		PointF[] points = feature.getFeaturePoints();
-		nativeApplyBlush(intermediateImage, outputImage, points, shape, color, amount);
+		if(Feature.isNativeAvailable()) {
+			nativeApplyBlush(intermediateImage, outputImage, points, shape, color, amount);
+			return;
+		}
+		Canvas canvas = new Canvas(intermediateImage);
+		canvas.drawBitmap(outputImage, 0, 0, null);
+		if(amount <= 0f || points.length < 63) return;
+		float eyeDist = Math.max(20f, Math.abs(points[43].x - points[42].x));
+		float radius = eyeDist * 0.35f;
+		int baseColor = (color & 0x00FFFFFF) | (Math.round(amount * 110f) << 24);
+		int transparentColor = color & 0x00FFFFFF;
+		drawBlushSpot(canvas, (points[38].x + points[62].x) * 0.5f, points[62].y + eyeDist * 0.05f, radius, baseColor, transparentColor);
+		drawBlushSpot(canvas, (points[48].x + points[58].x) * 0.5f, points[58].y + eyeDist * 0.05f, radius, baseColor, transparentColor);
+	}
+
+	private static void drawBlushSpot(Canvas canvas, float cx, float cy, float radius, int centerColor, int edgeColor) {
+		Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paint.setShader(new android.graphics.RadialGradient(cx, cy, radius, centerColor, edgeColor, android.graphics.Shader.TileMode.CLAMP));
+		canvas.drawCircle(cx, cy, radius, paint);
+	}
+
+	private static void drawRegionOverlay(Canvas canvas, Bitmap overlay, PointF leftPt, PointF rightPt, Paint paint, boolean flipX) {
+		float w = Math.max(8f, Math.abs(rightPt.x - leftPt.x) * 1.25f);
+		float h = w * overlay.getHeight() / Math.max(1f, (float) overlay.getWidth());
+		float cx = (leftPt.x + rightPt.x) * 0.5f;
+		float cy = (leftPt.y + rightPt.y) * 0.5f;
+		canvas.save();
+		canvas.translate(cx, cy);
+		if(flipX) canvas.scale(-1f, 1f);
+		android.graphics.RectF dst = new android.graphics.RectF(-w * 0.5f, -h * 0.5f, w * 0.5f, h * 0.5f);
+		canvas.drawBitmap(overlay, null, dst, paint);
+		canvas.restore();
 	}
 	
 	/**

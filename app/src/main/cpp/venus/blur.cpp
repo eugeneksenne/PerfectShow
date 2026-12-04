@@ -16,7 +16,7 @@ void gaussianBlur(cv::Mat& dst, const cv::Mat& src, float radius)
 	int r = cvRound(radius);
 	
 	int width = (r << 1) + 1;
-	double std_dev = radius * 3;  // 3-sigma rule https://en.wikipedia.org/wiki/68¨C95¨C99.7_rule
+	double std_dev = radius * 3;  // 3-sigma rule https://en.wikipedia.org/wiki/68ï¿½C95ï¿½C99.7_rule
 
 	cv::GaussianBlur(src, dst, Size(width, width), std_dev, std_dev, cv::BorderTypes::BORDER_CONSTANT);
 }

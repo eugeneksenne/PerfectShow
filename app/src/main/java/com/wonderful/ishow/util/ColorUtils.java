@@ -3,7 +3,7 @@ package com.wonderful.ishow.util;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Color;
-import android.support.annotation.ArrayRes;
+import androidx.annotation.ArrayRes;
 
 public class ColorUtils {
 	/**

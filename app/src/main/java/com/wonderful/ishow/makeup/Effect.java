@@ -14,7 +14,7 @@ import android.graphics.Path;
 import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Paint.Style;
-import android.support.annotation.ColorInt;
+import androidx.annotation.ColorInt;
 
 
 public class Effect {
@@ -44,27 +44,37 @@ public class Effect {
 		if(image == null || image.getConfig() != Bitmap.Config.ARGB_8888)
 			throw new IllegalArgumentException("bad image");  // 0xBAD13A9E
 		
-		nativeApplyWhirlPinch(image, pivot, whirl, pinch, radius);
+		if(Feature.isNativeAvailable())
+			nativeApplyWhirlPinch(image, pivot, whirl, pinch, radius);
 	}
 	
 	public static void applyWhirlPinch(Bitmap image, float whirl, float pinch, float radius) {
 		if(image == null || image.getConfig() != Bitmap.Config.ARGB_8888)
 			throw new IllegalArgumentException("bad image");  // 0xBAD13A9E
-		nativeApplyWhirlPinch2(image, whirl, pinch, radius);
+		if(Feature.isNativeAvailable())
+			nativeApplyWhirlPinch2(image, whirl, pinch, radius);
 	}
 	
 	public static void distort(Bitmap image, PointF point0, PointF point1, float strength, DistortionType type) {
 		if(image == null || image.getConfig() != Bitmap.Config.ARGB_8888)
 			throw new IllegalArgumentException("bad image");  // 0xBAD13A9E
 		
-		nativeDistort(image, point0, point1, strength, type.ordinal());
+		if(Feature.isNativeAvailable())
+			nativeDistort(image, point0, point1, strength, type.ordinal());
 	}
 	
 	public static void catmullRomSpline(PointF result, float t, PointF p0, PointF p1, PointF p2, PointF p3) {
 		if(BuildConfig.DEBUG && (result == null || p0 == null || p1 == null || p2 == null || p3 == null))
 			throw new NullPointerException("PointF is null");
 		
-		nativeCatmullRomSpline(result, t, p0, p1, p2, p3);
+		if(Feature.isNativeAvailable()) {
+			nativeCatmullRomSpline(result, t, p0, p1, p2, p3);
+		} else {
+			float t2 = t * t;
+			float t3 = t2 * t;
+			result.x = 0.5f * ((2f * p1.x) + (-p0.x + p2.x) * t + (2f * p0.x - 5f * p1.x + 4f * p2.x - p3.x) * t2 + (-p0.x + 3f * p1.x - 3f * p2.x + p3.x) * t3);
+			result.y = 0.5f * ((2f * p1.y) + (-p0.y + p2.y) * t + (2f * p0.y - 5f * p1.y + 4f * p2.y - p3.y) * t2 + (-p0.y + 3f * p1.y - 3f * p2.y + p3.y) * t3);
+		}
 	}
 	
 	/**
@@ -198,10 +208,21 @@ public class Effect {
 		if(bitmap == null)
 			return null;
 		
-//		Bitmap result = bitmap.copy(Bitmap.Config.ARGB_8888, true);
-		Bitmap result = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
+		int w = bitmap.getWidth();
+		int h = bitmap.getHeight();
+		Bitmap result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
 		result.setHasAlpha(true);
-		nativeGrayToAlpha(bitmap, result);
+		if(Feature.isNativeAvailable()) {
+			nativeGrayToAlpha(bitmap, result);
+		} else {
+			int[] pixels = new int[w * h];
+			bitmap.getPixels(pixels, 0, w, 0, 0, w, h);
+			for(int i = 0; i < pixels.length; i++) {
+				int gray = pixels[i] & 0xff;
+				pixels[i] = 0x00ffffff | (gray << 24);
+			}
+			result.setPixels(pixels, 0, w, 0, 0, w, h);
+		}
 		return result;
 	}
 	
@@ -210,14 +231,16 @@ public class Effect {
 			return null;
 		
 		Bitmap result = bitmap.copy(Bitmap.Config.ARGB_8888, true);
-		nativeColorToAlpha(color, bitmap, result);
+		if(Feature.isNativeAvailable())
+			nativeColorToAlpha(color, bitmap, result);
 		return result;
 	}
 
 	public static Bitmap selectContiguousRegionByColor(Bitmap image, int color, SelectCriterion criterion,
 			float threshold, boolean antialias, boolean select_transparent) {
 		Bitmap mask = Bitmap.createBitmap(image.getWidth(), image.getHeight(), Bitmap.Config.ALPHA_8);
-		nativeSelectContiguousRegionByColor(mask, image, color, criterion.ordinal(), threshold, antialias, select_transparent);
+		if(Feature.isNativeAvailable())
+			nativeSelectContiguousRegionByColor(mask, image, color, criterion.ordinal(), threshold, antialias, select_transparent);
 		return mask;
 	}
 	

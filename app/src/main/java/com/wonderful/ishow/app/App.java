@@ -36,9 +36,6 @@ public class App extends android.app.Application {
 			final String package_name = getApplicationContext().getPackageName();
 			if(!PACKAGE_NAME.equals(package_name))
 				throw new SecurityException("Cached package name doesn't match with App's package name");
-		} else {
-			if(!checkAppSignature(this))
-				throw new RuntimeException("wrong signature");
 		}
 	}
 
